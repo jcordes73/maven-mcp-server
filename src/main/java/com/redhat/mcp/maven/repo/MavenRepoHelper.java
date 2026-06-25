@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
+import org.jsoup.Connection.Response;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -22,7 +23,7 @@ public class MavenRepoHelper {
     @ConfigProperty(name= "repo.host", defaultValue = "https://maven.repository.redhat.com/ga")
     private String repoHost;
 
-    public boolean verifyDependency(String groupId, String artifactId, String version) {
+    public boolean verifyArtifact(String groupId, String artifactId, String version) {
         boolean isValid = false;
         StringBuffer url = new StringBuffer()
             .append(repoHost)
@@ -47,7 +48,7 @@ public class MavenRepoHelper {
         return isValid;    
     }
 
-    public List<String> getDependencyVersions(String groupId, String artifactId) {
+    public List<String> getArtifactVersions(String groupId, String artifactId) {
         ArrayList<String> versions = new ArrayList<String>();
 
         try {
@@ -77,6 +78,35 @@ public class MavenRepoHelper {
         Collections.reverse(versions);
 
         return versions;
+    }
+
+    public String getArtifactPom(String groupId, String artifactId, String version) {
+        String pom = null;
+
+        try {
+            StringBuffer url = new StringBuffer()
+            .append(repoHost)
+            .append("/")
+            .append(groupId.replace('.', '/'))
+            .append("/")
+            .append(artifactId)
+            .append("/")
+            .append(version)
+            .append("/")
+            .append(artifactId)
+            .append("-")
+            .append(version)
+            .append(".pom");
+
+            Response response = Jsoup.connect(url.toString()).ignoreContentType(true).execute();
+
+            pom  = new String(response.bodyAsBytes());
+
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+        }
+
+        return pom;
     }
 
 }

@@ -1,6 +1,7 @@
 package com.redhat.mcp.maven;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.FileReader;
@@ -27,7 +28,7 @@ public class MavenToolsTest {
 
     @Test
     @Order(1)
-    public void testAddDependency() throws IOException, URISyntaxException {
+    public void testAddArtifact() throws IOException, URISyntaxException {
 
         McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
         client.connect();
@@ -35,7 +36,7 @@ public class MavenToolsTest {
         String pom = readFile("test-pom.xml");
 
         client.when()
-            .toolsCall("addDependency", Map.of("pom", pom, "gav", "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0.redhat-00002", "scope", "provided"),
+            .toolsCall("maven-add-artifact", Map.of("pom", pom, "gav", "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0.redhat-00002", "scope", "provided"),
             response -> {
                 log.info(response);
 
@@ -49,7 +50,7 @@ public class MavenToolsTest {
 
     @Test
     @Order(2)
-    public void testRemoveDependency() throws IOException, URISyntaxException {
+    public void testRemoveArtifact() throws IOException, URISyntaxException {
 
         McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
         client.connect();
@@ -57,7 +58,7 @@ public class MavenToolsTest {
         String pom = readFile("test-pom.xml");
 
         client.when()
-            .toolsCall("removeDependency", Map.of("pom", pom, "gav", "jakarta.ws.rs:jakarta.ws.rs-api"),
+            .toolsCall("maven-remove-artifact", Map.of("pom", pom, "gav", "jakarta.ws.rs:jakarta.ws.rs-api"),
             response -> {
                 log.info(response);
 
@@ -71,13 +72,13 @@ public class MavenToolsTest {
 
     @Test
     @Order(3)
-    public void testVerifyDependencyNoVersion() throws IOException, URISyntaxException {
+    public void testVerifyArtifactNoVersion() throws IOException, URISyntaxException {
 
         McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
         client.connect();
 
         client.when()
-            .toolsCall("verifyDependency", Map.of("gav", "jakarta.ws.rs:jakarta.ws.rs-api"),
+            .toolsCall("maven-verify-artifact", Map.of("gav", "jakarta.ws.rs:jakarta.ws.rs-api"),
             response -> {
                 log.info(response);
 
@@ -91,13 +92,13 @@ public class MavenToolsTest {
 
     @Test
     @Order(4)
-    public void testVerifyDependencyWithVersion() throws IOException, URISyntaxException {
+    public void testVerifyArtifactWithVersion() throws IOException, URISyntaxException {
 
         McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
         client.connect();
 
         client.when()
-            .toolsCall("verifyDependency", Map.of("gav", "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0.redhat-00002"),
+            .toolsCall("maven-verify-artifact", Map.of("gav", "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0.redhat-00002"),
             response -> {
                 log.info(response);
 
@@ -111,13 +112,13 @@ public class MavenToolsTest {
 
     @Test
     @Order(5)
-    public void testGetDependencyVersions() throws IOException, URISyntaxException {
+    public void testGetArtifactVersions() throws IOException, URISyntaxException {
 
         McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
         client.connect();
 
         client.when()
-            .toolsCall("getDependencyVersions", Map.of("gav", "jakarta.ws.rs:jakarta.ws.rs-api"),
+            .toolsCall("maven-get-artifact-versions", Map.of("gav", "jakarta.ws.rs:jakarta.ws.rs-api"),
             response -> {
                 log.info(response);
 
@@ -129,6 +130,121 @@ public class MavenToolsTest {
 
     }
 
+    @Test
+    @Order(6)
+    public void testGetArtifactDependencies() throws IOException, URISyntaxException {
+
+        McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
+        client.connect();
+
+        client.when()
+            .toolsCall("maven-get-artifact-dependencies", Map.of("gav", "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0.redhat-00002"),
+            response -> {
+                log.info(response);
+
+                assertFalse(response.isError());
+            })
+        .thenAssertResults();
+
+        client.disconnect();
+
+    }
+
+    @Test
+    @Order(7)
+    public void testProducts() throws IOException, URISyntaxException {
+
+        McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
+        client.connect();
+
+        client.when()
+            .toolsCall("maven-products", Map.of(),
+            response -> {
+                log.info(response);
+
+                assertFalse(response.isError());
+            })
+        .thenAssertResults();
+
+        client.disconnect();
+
+    }
+
+    @Test
+    @Order(8)
+    public void testProductVersions() throws IOException, URISyntaxException {
+
+        McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
+        client.connect();
+
+        client.when()
+            .toolsCall("maven-product-versions", Map.of("product","eap"),
+            response -> {
+                log.info(response);
+
+                assertFalse(response.isError());
+            })
+        .thenAssertResults();
+
+        client.disconnect();
+    }
+
+    @Test
+    @Order(9)
+    public void testProductBomVersions() throws IOException, URISyntaxException {
+
+        McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
+        client.connect();
+
+        client.when()
+            .toolsCall("maven-product-bom-versions", Map.of("product","eap","productVersion","8"),
+            response -> {
+                log.info(response);
+
+                assertFalse(response.isError());
+            })
+        .thenAssertResults();
+
+        client.disconnect();
+    }
+
+    @Test
+    @Order(10)
+    public void testProductBom() throws IOException, URISyntaxException {
+
+        McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
+        client.connect();
+
+        client.when()
+            .toolsCall("maven-product-bom", Map.of("product","eap","productVersion","8", "bomVersion","", "projectGav", "com.example:myproject:1.0.0-SNAPSHOT","projectName", "Test"),
+            response -> {
+                log.info(response);
+
+                assertFalse(response.isError());
+            })
+        .thenAssertResults();
+
+        client.disconnect();
+    }
+
+    @Test
+    @Order(11)
+    public void testProductVersionsInvalidProduct() throws IOException, URISyntaxException {
+
+        McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
+        client.connect();
+
+        client.when()
+            .toolsCall("maven-product-versions", Map.of("product","quantum"),
+            response -> {
+                log.info(response);
+
+                assertTrue(response.isError());
+            })
+        .thenAssertResults();
+
+        client.disconnect();
+    }
 
     private String readFile(String fileName) throws IOException, URISyntaxException {
         FileReader fr = new FileReader(new File(this.getClass().getClassLoader().getResource(fileName).toURI()));
