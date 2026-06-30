@@ -210,13 +210,13 @@ public class MavenToolsTest {
 
     @Test
     @Order(10)
-    public void testProductBom() throws IOException, URISyntaxException {
+    public void testProjectPom() throws IOException, URISyntaxException {
 
         McpTestClient<?,?> client = McpAssured.newStreamableClient().setBaseUri(new URI("http://localhost:8080")).build();
         client.connect();
 
         client.when()
-            .toolsCall("maven-product-bom", Map.of("product","eap","productVersion","8", "bomVersion","", "projectGav", "com.example:myproject:1.0.0-SNAPSHOT","projectName", "Test"),
+            .toolsCall("maven-project-pom", Map.of("product","eap","productVersion","8", "bomVersion","8.1.6.GA-redhat-00007", "projectGav", "com.example:myproject:1.0.0-SNAPSHOT","projectName", "Test"),
             response -> {
                 log.info(response);
 

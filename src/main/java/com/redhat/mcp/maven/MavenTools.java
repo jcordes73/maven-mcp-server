@@ -1,10 +1,9 @@
 package com.redhat.mcp.maven;
 
-import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.io.InputStreamReader;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +28,10 @@ import org.xml.sax.InputSource;
 
 import com.redhat.mcp.maven.repo.MavenRepoHelper;
 
+import io.quarkiverse.mcp.server.FeatureManager.FeatureInfo;
+import io.quarkiverse.mcp.server.Icon;
+import io.quarkiverse.mcp.server.Icons;
+import io.quarkiverse.mcp.server.IconsProvider;
 import io.quarkiverse.mcp.server.TextContent;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
@@ -36,6 +39,7 @@ import io.quarkiverse.mcp.server.ToolGuardrails;
 import io.quarkiverse.mcp.server.ToolResponse;
 import io.vertx.core.json.JsonObject;
 import jakarta.inject.Inject;
+import jakarta.json.Json;
 
 public class MavenTools {
 
@@ -44,8 +48,17 @@ public class MavenTools {
 
     private static Logger log = Logger.getLogger(MavenTools.class);
 
-    @ToolGuardrails( input = MavenCoordinatesValidator.class)
-    @Tool(name = "maven-add-artifact", description = "Add a Maven artifact to the Maven pom")
+    @Icons(MavenIcons.class)
+    @ToolGuardrails( input = MavenDependencyGavValidator.class)
+    @Tool(  name = "maven-add-artifact",
+            description =
+                """
+                Add a Maven artifact to the Maven pom.
+                You need to pass the POM as well as the Maven GAV coordinates of the artifact.
+                Optionally you can pass the scope.
+                The result is an updated POM with the artifacted added as a dependency.
+                """
+    )
     public ToolResponse addArtifact(
         @ToolArg(description = "The Maven pom") String pom,
         @ToolArg(description = "The Maven artifact coordinates") String gav,
@@ -147,10 +160,19 @@ public class MavenTools {
         return ToolResponse.success(new TextContent(updatedPom));
     }
 
-    @ToolGuardrails( input = MavenCoordinatesValidator.class)
-    @Tool(name = "maven-remove-artifact", description = "Remove a Maven artifact from the Maven pom")
+    @Icons(MavenIcons.class)
+    @ToolGuardrails( input = MavenDependencyGavValidator.class)
+    @Tool(
+        name = "maven-remove-artifact",
+        description =
+            """
+                Remove a Maven artifact from the Maven pom.
+                You need to pass the POM as well as the Maven GAV coordinates (version is optional).
+                The result is an updated POM with the artifact removed.
+            """
+    )
     public ToolResponse removeArtifact(@ToolArg(description = "The Maven pom") String pom,
-        @ToolArg(description = "The Maven coordinates") String gav) {
+        @ToolArg(description = "The Maven GAV coordinates") String gav) {
         String updatedPom = pom;
         
         String[] gavAttributes = gav.split(":");
@@ -175,9 +197,16 @@ public class MavenTools {
         return ToolResponse.success(new TextContent(updatedPom));
     }
 
-    @ToolGuardrails( input = MavenCoordinatesValidator.class)
-    @Tool(name = "maven-verify-artifact", description = "Validate a dependency of a Maven artifact against the Red Hat GA repo")
-    public ToolResponse verifyArtifact(@ToolArg(description = "The Maven coordinates") String gav) {
+    @Icons(MavenIcons.class)
+    @ToolGuardrails( input = MavenDependencyGavValidator.class)
+    @Tool(
+        name = "maven-verify-artifact",
+        description = 
+            """
+                Validate a dependency of a Maven artifact against the Red Hat GA Maven repository.
+            """
+    )
+    public ToolResponse verifyArtifact(@ToolArg(description = "The Maven GAV coordinates of the artifact") String gav) {
         String[] gavAttributes = gav.split(":");
 
         String groupId    = gavAttributes[0];
@@ -195,9 +224,19 @@ public class MavenTools {
         return ToolResponse.error("Dependency not valid.");
     }
     
-    @ToolGuardrails( input = MavenCoordinatesValidator.class)
-    @Tool(name = "maven-get-artifact-versions", description = "Get the versions of a Maven artifact available in the Red Hat GA repo. The versions are sorted in decending order.")
-    public ToolResponse getArtifactVersions(@ToolArg(description = "The Maven coordinates") String gav) {
+    @Icons(MavenIcons.class)
+    @ToolGuardrails( input = MavenDependencyGavValidator.class)
+    @Tool(
+        name = "maven-get-artifact-versions",
+        description =
+            """
+                Get the versions of a Maven artifact available in the Red Hat GA repo.
+                You need to pass the Maven GAV coordinates of the artifact (without version).
+                The result are the versions sorted in decending order.
+            """
+                    
+    )
+    public ToolResponse getArtifactVersions(@ToolArg(description = "The Maven GAV artifact coordinates") String gav) {
         String[] gavAttributes = gav.split(":");
 
         String groupId    = gavAttributes[0];
@@ -211,9 +250,18 @@ public class MavenTools {
         return ToolResponse.structuredSuccess(response);
     }
 
-    @ToolGuardrails( input = MavenCoordinatesValidator.class)
-    @Tool(name = "maven-get-artifact-dependencies", description = "Get the dependencies of a Maven artifact available in the Red Hat GA repo.")
-    public ToolResponse getArtifactDependencies(@ToolArg(description = "The Maven coordinates") String gav) {
+    @Icons(MavenIcons.class)
+    @ToolGuardrails( input = MavenDependencyGavValidator.class)
+    @Tool(
+        name = "maven-get-artifact-dependencies",
+        description = 
+            """
+                Get the dependencies of a Maven artifact available in the Red Hat GA repo.
+                You need to pass the Maven GAV coordinates of the artifact (including the version).
+                The result is a list of Maven GAV coordinates of the dependent artifacts of the artifact specified.
+            """
+    )
+    public ToolResponse getArtifactDependencies(@ToolArg(description = "The Maven GAV artifact coordinates") String gav) {
         String[] gavAttributes = gav.split(":");
 
         ArrayList<String> dependencyResult = new ArrayList<String>();
@@ -221,9 +269,15 @@ public class MavenTools {
         try {
             String pom = repoHelper.getArtifactPom(gavAttributes[0],gavAttributes[1],gavAttributes[2]);
             Document doc = readPom(pom);
-            NodeList dependencies;
-        
-            dependencies = selectNode(doc, "/project/dependencies").getChildNodes();
+
+            NodeList dependencies = null;
+            
+            if (selectNode(doc, "/project/dependencies") != null) {
+                dependencies=selectNode(doc, "/project/dependencies").getChildNodes();
+            } else {
+                dependencies=selectNode(doc, "/project/dependencyManagement/dependencies").getChildNodes();
+            }
+
             for (int i=0; i < dependencies.getLength(); i++) {
                 Node dependency = dependencies.item(i);
                 String groupId = null;
@@ -269,23 +323,65 @@ public class MavenTools {
         return ToolResponse.structuredSuccess(response);
     }
 
-    @Tool(name = "maven-products", description = "Get the Red Hat products for which a Maven BOM is avaialble.")
+    @Icons(MavenIcons.class)
+    @Tool(
+        name = "maven-products",
+        description =
+            """
+                Get the Red Hat products name for which a Maven BOM is available.
+                The result is a list of product identifiers.
+            """
+    )
     public ToolResponse getProducts() {
+        ArrayList<JsonObject> productsResult = new ArrayList<JsonObject>();
         String[] products = ConfigProvider
             .getConfig()
             .getValue("products", String.class)
             .split(",");
         
-        JsonObject response = new JsonObject();
-        response.put("products", products);
         
+        for (int i=0; i < products.length; i++) {
+            String product = products[i];
+            
+            String description = ConfigProvider
+            .getConfig()
+            .getValue("product." + product + ".description", String.class);
+            ArrayList<String> versionsResult = new ArrayList<String>();
+            String[] versions = ConfigProvider
+            .getConfig()
+            .getValue("product." + product + ".versions", String.class).split(",");
+
+            for (int j=0; j < versions.length; j++) {
+                versionsResult.add(versions[j]);
+            }
+
+            JsonObject productJson = new JsonObject();
+            productJson.put("name", product);
+            productJson.put("description", description);
+            productJson.put("versions", versionsResult);
+
+            productsResult.add(productJson);
+        }
+
+        JsonObject response = new JsonObject();
+        response.put("products", productsResult);
+
 
         return ToolResponse.structuredSuccess(response);
     }
 
+    @Icons(MavenIcons.class)
     @ToolGuardrails( input = MavenProductValidator.class)
-    @Tool(name = "maven-product-versions", description = "Get the Red Hat product versions for which a Maven BOM is avaialble.")
-    public ToolResponse getProductVersions(@ToolArg(description = "The Red Hat product") String product) {
+    @Tool(
+        name = "maven-product-versions",
+        description =
+            """
+                Get the Red Hat product versions for which a Maven BOM is available.
+                You need to pass the Red Hat product identifier.
+                The result is a list of versions.
+            """
+    )
+    public ToolResponse getProductVersions(@ToolArg(description = "The Red Hat product identifier") String product) {
         String[] productVersions = ConfigProvider
             .getConfig()
             .getValue("product." + product + ".versions", String.class)
@@ -298,10 +394,19 @@ public class MavenTools {
         return ToolResponse.structuredSuccess(response);
     }
 
+    @Icons(MavenIcons.class)
     @ToolGuardrails( input = MavenProductValidator.class)
-    @Tool(name = "maven-product-bom-versions", description = "Get the Red Hat product Maven BOM versions.")
+    @Tool(
+        name = "maven-product-bom-versions",
+        description =
+            """
+                Get the Maven BOM versions available for a Red Hat product identifier.
+                You need to pass the Red Hat product identifier and the product version.
+                The result is a list of Maven BOM versions available for that product and version.
+            """
+    )
     public ToolResponse getProductVersions(
-        @ToolArg(description = "The Red Hat product") String product,
+        @ToolArg(description = "The Red Hat product identifier") String product,
         @ToolArg(description = "The Red Hat product version") String productVersion) {
         String[] gav = ConfigProvider
             .getConfig()
@@ -317,25 +422,35 @@ public class MavenTools {
         return ToolResponse.structuredSuccess(response);
     }
 
-    @ToolGuardrails( input = MavenProductValidator.class)
-    @Tool(name = "maven-product-bom", description = "Get the Red Hat product Maven BOM versions.")
-    public ToolResponse getProductBom(
+    @Icons(MavenIcons.class)
+    @ToolGuardrails( input = {MavenProductValidator.class, MavenProjectGavValidator.class})
+    @Tool(
+        name = "maven-project-pom",
+        description =
+            """
+                Gets a project POM based on a Red Hat product Maven BOM version.
+                You need to specify:
+                - The product identifier and the product version
+                - Te Maven BOM version for the product/version
+                - The project GAV and name.
+                The result is a POM for the specified Red Hat product, product version, Maven BOM version, project Maven GAV and project name.
+            """
+    )
+    public ToolResponse getProjectPom(
         @ToolArg(description = "The Red Hat product") String product,
         @ToolArg(description = "The Red Hat product version") String productVersion,
         @ToolArg(description = "The Red Hat product Maven BOM version") String bomVersion,
         @ToolArg(description = "The Red Hat Maven project GAV") String projectGav,
         @ToolArg(description = "The Red Hat Maven project name") String projectName) {
-        String[] gav = ConfigProvider
-            .getConfig()
-            .getValue("product." + product + ".version." + productVersion + ".bom.gav", String.class)
-            .split(":");
-            
+        
+        log.info("Project GAV: " + projectGav);
+
         String[] projectGavAttributes = projectGav.split(":");
 
         try {
-            String bom = readFile("products/" + product +"/" + productVersion +"/pom.xml");
+            String pom = readFile("products/" + product +"/" + productVersion + "/pom.xml");
             
-            bom = bom
+            pom = pom
                 .replace("BOM_VERSION", bomVersion)
                 .replace("GROUP_ID", projectGavAttributes[0])
                 .replace("ARTIFACT_ID",projectGavAttributes[1])
@@ -343,7 +458,7 @@ public class MavenTools {
                 .replace("NAME", projectName);
             
             JsonObject response = new JsonObject();
-            response.put("bom", bom);
+            response.put("pom", pom);
             
 
             return ToolResponse.structuredSuccess(response);
@@ -392,17 +507,29 @@ public class MavenTools {
     }
 
     private String readFile(String fileName) throws IOException, URISyntaxException {
-        FileReader fr = new FileReader(new File(this.getClass().getClassLoader().getResource(fileName).toURI()));
+        log.info("Reading file " + fileName);
+
+        InputStreamReader isr = new InputStreamReader(this.getClass().getClassLoader().getResourceAsStream(fileName));
         
         char[] buffer = new char[1000];
         StringBuilder sb = new StringBuilder();
         int len = -1;
 
-        while ((len = fr.read(buffer)) != -1) {
+        while ((len = isr.read(buffer)) != -1) {
 	        sb.append(buffer,0,len);
         }
-        fr.close();
+        isr.close();
 
         return sb.toString();
+    }
+
+    public static class MavenIcons implements IconsProvider {  
+
+        @Override
+        public List<Icon> get(FeatureInfo feature) {
+            return List.of(
+                new Icon("classpath://icons/maven.png", "image/png")  
+            );
+        }
     }
 }
