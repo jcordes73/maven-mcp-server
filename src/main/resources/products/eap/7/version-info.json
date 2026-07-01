@@ -1,0 +1,90 @@
+{
+    "product": "eap",
+    "version": "7",
+    "jdks":
+        [
+            {
+                "version": 8,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[7.0,)"
+                        },
+                        {
+                            "oracle-jdk": "[7.0,)"
+                        },
+                        {
+                            "ibm-jdk": "[7.0,)"
+                        },
+                        {
+                            "hp-jdk": "[7.0,7.2)"
+                        },
+                        {
+                            "azul-zulu": "[7.0,)"
+                        },
+                        {
+                            "azul-zing-jdk": "[7.0,)"
+                        },
+                        {
+                            "hitachi-jdk": "[7.0,7.1)"
+                        }
+                    ]
+            },
+            {
+                "version": 11,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[7.2,)"
+                        },
+                        {
+                            "oracle-jdk": "[7.2,)"
+                        },
+                        {
+                            "adoptium-jdk": "[7.4.13,)"
+                        },
+                        {
+                            "eclipse-openj9": "[7.3,)"
+                        },
+                        {
+                            "azul-zulu": "[7.2,)"
+                        },
+                        {
+                            "azul-zing-jdk": "[7.2,)"
+                        }
+                    ]
+            },
+            {
+                "version": 17,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[7.4.7,)"
+                        },
+                        {
+                            "oracle-jdk": "[7.4.8,)"
+                        },
+                        {
+                            "adoptium-jdk": "[7.4.13,)"
+                        },
+                        {
+                            "eclipse-openj9": "[7.3,)"
+                        },
+                        {
+                            "azul-zulu": "[7.4.17,)"
+                        },
+                        {
+                            "azul-zing-jdk": "[7.4.17,)"
+                        }
+                    ]
+            }
+        ],
+    "support":
+        {
+            "ga": "2016-05-01",
+            "full": "2023-12-31",
+            "maintenance": "2025-06-30",
+            "els-1": "2027-10-31",
+            "els-2": "2030-10-31"
+        }
+}

@@ -1,0 +1,49 @@
+{
+    "product": "quarkus",
+    "version": "3",
+    "jdks":
+        [
+            {
+                "version": 17,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[3.8,)"
+                        },
+                        {
+                            "adoptium-jdk": "[3.8,)"
+                        }
+                    ]
+            },
+            {
+                "version": 21,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[3.8,)"
+                        },
+                        {
+                            "adoptium-jdk": "[3.8,)"
+                        }
+                    ]
+            },
+            {
+                "version": 25,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[3.33,)"
+                        },
+                        {
+                            "adoptium-jdk": "[3.33,)"
+                        }
+                    ]
+            }
+        ],
+    "support":
+        {
+            "ga": "2023-10-19",
+            "full": "2027-03-31",
+            "maintenance": "2027-09-30"
+        }
+}

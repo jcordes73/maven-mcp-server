@@ -378,7 +378,13 @@ public class MavenTools {
             """
                 Get the Red Hat product versions for which a Maven BOM is available.
                 You need to pass the Red Hat product identifier.
-                The result is a list of versions.
+                The result is a list of information for each version.
+                The information included for each version is:
+                - The product identifier
+                - The product version number
+                - The supported JDK versions
+                - The supported JVM vendors for each JDK version supported
+                - The support lifecycle (GA: General availability, Full: Full support, Maintenance support, Extended Lifecycle support)
             """
     )
     public ToolResponse getProductVersions(@ToolArg(description = "The Red Hat product identifier") String product) {
@@ -387,10 +393,21 @@ public class MavenTools {
             .getValue("product." + product + ".versions", String.class)
             .split(",");
         
-        JsonObject response = new JsonObject();
-        response.put("versions", productVersions);
+        ArrayList<JsonObject> productVersionList = new ArrayList<JsonObject>();
         
+        try {
+            for (int i=0; i < productVersions.length; i++) {
+                String productVersionInfo = readFile("products/" + product +"/" + productVersions[i] + "/version-info.json");
+                productVersionList.add(new JsonObject(productVersionInfo));
+            }
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            return ToolResponse.error(e.getMessage());
+        }    
 
+        JsonObject response = new JsonObject();
+        response.put("versions", productVersionList);
+        
         return ToolResponse.structuredSuccess(response);
     }
 
@@ -442,8 +459,6 @@ public class MavenTools {
         @ToolArg(description = "The Red Hat product Maven BOM version") String bomVersion,
         @ToolArg(description = "The Red Hat Maven project GAV") String projectGav,
         @ToolArg(description = "The Red Hat Maven project name") String projectName) {
-        
-        log.info("Project GAV: " + projectGav);
 
         String[] projectGavAttributes = projectGav.split(":");
 
@@ -507,8 +522,6 @@ public class MavenTools {
     }
 
     private String readFile(String fileName) throws IOException, URISyntaxException {
-        log.info("Reading file " + fileName);
-
         InputStreamReader isr = new InputStreamReader(this.getClass().getClassLoader().getResourceAsStream(fileName));
         
         char[] buffer = new char[1000];

@@ -1,0 +1,37 @@
+{
+    "product": "ceq",
+    "version": "2",
+    "jdks":
+        [
+            {
+                "version": 11,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[2.2,)"
+                        },
+                        {
+                            "temurin-jdk": "[2.2,)"
+                        }
+                    ]
+            },
+            {
+                "version": 17,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[2.13,)"
+                        },
+                        {
+                            "temurin-jdk": "[2.2,)"
+                        }
+                    ]
+            }
+        ],
+    "support":
+        {
+            "ga": "2021-11-23",
+            "full": "2023-11-09",
+            "maintenance": "2024-04-19"
+        }
+}

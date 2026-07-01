@@ -1,0 +1,41 @@
+{
+    "product": "ceq",
+    "version": "4",
+    "jdks":
+        [
+            {
+                "version": 17,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[4.0,)"
+                        },
+                        {
+                            "temurin-jdk": "[4.0,)"
+                        }
+                    ]
+            },
+            {
+                "version": 21,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[4.4,)"
+                        },
+                        {
+                            "temurin-jdk": "[4.4,)"
+                        },
+                        {
+                            "semeru-jdk": "[4.18,)"
+                        }
+                    ]
+            }
+        ],
+    "support":
+        {
+            "ga": "2023-10-04",
+            "full": "2028-10-30",
+            "maintenance": "2029-10-30",
+            "els-1": "2030-10-29"
+        }
+}

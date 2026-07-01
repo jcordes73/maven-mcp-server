@@ -1,0 +1,84 @@
+{
+    "product": "eap",
+    "version": "8",
+    "jdks":
+        [
+            {
+                "version": 11,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[8.0,8.1)"
+                        },
+                        {
+                            "oracle-jdk": "[8.0,8.1)"
+                        },
+                        {
+                            "adoptium-jdk": "[8.0,8.1)"
+                        },
+                        {
+                            "azul-zulu": "[8.0,8.1)"
+                        },
+                        {
+                            "azul-zulu-prime": "[8.0,8.1)"
+                        }
+                    ]
+            },
+            {
+                "version": 17,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[8.0,)"
+                        },
+                        {
+                            "oracle-jdk": "[8.0,)"
+                        },
+                        {
+                            "adoptium-jdk": "[8.0,)"
+                        },
+                        {
+                            "azul-zulu": "[8.0,)"
+                        },
+                        {
+                            "azul-zulu-prime": "[8.0,)"
+                        },
+                        {
+                            "semeru-jdk": "[8.1.4,)"
+                        }
+                    ]
+            },
+            {
+                "version": 21,
+                "vendors":
+                    [
+                        {
+                            "redhat-openjdk": "[8.0.4,)"
+                        },
+                        {
+                            "oracle-jdk": "[8.0.4,)"
+                        },
+                        {
+                            "adoptium-jdk": "[8.0.4,)"
+                        },
+                        {
+                            "azul-zulu": "[8.0,)"
+                        },
+                        {
+                            "azul-zulu-prime": "[8.0,)"
+                        },
+                        {
+                            "semeru-jdk": "[8.1.4,)"
+                        }
+                    ]
+            }
+        ],
+    "support":
+        {
+            "ga": "2024-02-05",
+            "full": "2028-02-05",
+            "maintenance": "2031-02-05",
+            "els-1": "2033-02-05",
+            "els-2": "2034-02-05"
+        }
+}
