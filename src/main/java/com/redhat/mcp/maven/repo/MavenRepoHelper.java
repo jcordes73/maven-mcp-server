@@ -1,6 +1,8 @@
 package com.redhat.mcp.maven.repo;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -8,6 +10,7 @@ import java.util.List;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
+import org.jsoup.Connection;
 import org.jsoup.Connection.Response;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -37,7 +40,7 @@ public class MavenRepoHelper {
         }
 
         try {
-            Document doc = Jsoup.connect(url.toString()).get();
+            Document doc = getJsoupConnection(url.toString()).get();
 
             isValid = true;
         } catch (IOException e) {
@@ -59,7 +62,7 @@ public class MavenRepoHelper {
             .append("/")
             .append(artifactId);
 
-            Document doc = Jsoup.connect(url.toString()).get();
+            Document doc = getJsoupConnection(url.toString()).get();
             Element list = doc.select("ul").getFirst();
 
             for (Iterator<Element> it = list.children().iterator(); it.hasNext();){
@@ -98,7 +101,7 @@ public class MavenRepoHelper {
             .append(version)
             .append(".pom");
 
-            Response response = Jsoup.connect(url.toString()).ignoreContentType(true).execute();
+            Response response = getJsoupConnection(url.toString()).ignoreContentType(true).execute();
 
             pom  = new String(response.bodyAsBytes());
 
@@ -107,6 +110,47 @@ public class MavenRepoHelper {
         }
 
         return pom;
+    }
+
+    private Connection getJsoupConnection(String url) {
+        Connection jsoupConnection = Jsoup.connect(url);
+
+        boolean proxySet = false;
+        String proxyHost = "";
+        int proxyPort = 80;
+
+        if (System.getenv("https_proxy") != null) {
+            proxySet = true;
+        
+            URI proxy = null;
+
+            try {
+                proxy = new URI(System.getenv("https_proxy"));
+            } catch (URISyntaxException e) {
+            }
+
+            if (proxy != null) {
+                proxyHost = proxy.getHost();
+
+                if (proxy.getPort() != -1) {
+                    proxyPort = proxy.getPort();
+                }
+            }
+        } 
+        
+        if (System.getProperty("http.proxyHost") != null) {
+            proxySet = true;
+            proxyHost = System.getProperty("http.proxyHost");
+            if (System.getProperty("http.proxyPort") != null) {
+                proxyPort = Integer.parseInt(System.getProperty("http.proxyPort"));
+            }
+        }
+
+        if (proxySet) {
+            jsoupConnection = jsoupConnection.proxy(proxyHost, proxyPort);
+        }
+
+        return jsoupConnection;
     }
 
 }
