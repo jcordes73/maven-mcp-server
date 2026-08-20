@@ -26,6 +26,12 @@ public class MavenRepoHelper {
     @ConfigProperty(name= "repo.host", defaultValue = "https://maven.repository.redhat.com/ga")
     private String repoHost;
 
+    @ConfigProperty(name= "repo.username", defaultValue = "")
+    private String username;
+
+    @ConfigProperty(name= "repo.password", defaultValue = "")
+    private String password;
+
     public boolean verifyArtifact(String groupId, String artifactId, String version) {
         boolean isValid = false;
         StringBuffer url = new StringBuffer()
@@ -63,14 +69,21 @@ public class MavenRepoHelper {
             .append(artifactId);
 
             Document doc = getJsoupConnection(url.toString()).get();
-            Element list = doc.select("ul").getFirst();
+
+            Element list = null;
+
+            if (!doc.select("ul").isEmpty()) {
+                list = doc.select("ul").getFirst();
+            } else if (!doc.select("pre").isEmpty()) {
+                list = doc.select("pre").getFirst();
+            }
 
             for (Iterator<Element> it = list.children().iterator(); it.hasNext();){
                 Element li = it.next();
                 String href = li.select("a").getFirst().attr("href");
 
                 if (!href.startsWith("@") && !href.equalsIgnoreCase("../") && href.endsWith("/")) {
-                    versions.add(href.substring(0, href.length()-1));
+                    versions.add(href.substring(0, href.length()-1).replace("./",""));
                 }
             }
         } catch (Exception e) {
@@ -113,7 +126,15 @@ public class MavenRepoHelper {
     }
 
     private Connection getJsoupConnection(String url) {
-        Connection jsoupConnection = Jsoup.connect(url);
+        Connection jsoupConnection = null;
+
+        if (username.isBlank()) {
+            jsoupConnection = Jsoup.connect(url);
+        } else {
+            jsoupConnection = Jsoup.connect(url).auth(auth -> {
+                return auth.credentials(username, password);
+            });
+        }
 
         boolean proxySet = false;
         String proxyHost = "";
